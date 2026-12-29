@@ -21,6 +21,10 @@
   <aside id="nav"></aside>
   <main><header class="top"><h2 id="pageTitle"></h2><div><button class="btn ghost" id="refresh">↻ Refresh</button><button class="btn ghost" id="logout">Sign out</button></div></header>
   <div id="view" aria-live="polite"></div></main>
+  <button id="botOpen" class="btn primary" type="button" aria-expanded="false" aria-controls="bot">Ask OmniVault</button>
+  <section id="bot" aria-label="OmniVault assistant" hidden><div class="bot-head"><b>OmniVault assistant</b><button id="botClose" class="btn sm" type="button">Close</button></div>
+  <div id="botLog" aria-live="polite"></div><form id="botForm"><input id="botInput" aria-label="Message" placeholder="Where can I see my bills?" maxlength="2000" autocomplete="off"><button class="btn primary">Send</button></form>
+  <small>AI replies can be wrong. Your questions and the data needed to answer them are sent to Anthropic.</small></section>
 </div>
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 <div id="toast" role="status"></div>

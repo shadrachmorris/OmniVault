@@ -171,6 +171,31 @@ const A = {
   } catch (e) { toast(e.message, 1); } }
 };
 
+/* ---------- assistant ---------- */
+let chat = [];
+const FORM_PAGE = { addAccount: 'dashboard', addTx: 'transactions', addBudget: 'budgets', addSub: 'subscriptions', addGoal: 'goals' };
+function say(who, text) { const p = document.createElement('p'); p.className = 'msg ' + who; p.textContent = text; $('#botLog').append(p); p.scrollIntoView({ block: 'nearest' }); return p; }
+function toggleBot(open) { $('#bot').hidden = !open; $('#botOpen').setAttribute('aria-expanded', open); if (open) { if (!$('#botLog').children.length) say('assistant', 'Hi! Ask me where to find something, or what you’d like to do.'); $('#botInput').focus(); } }
+function resetBot() { chat = []; $('#botLog').innerHTML = ''; toggleBot(false); }
+async function runAction(x) {
+  const page = x.page || FORM_PAGE[x.form]; if (!(page in views)) return;
+  history.replaceState(null, '', '#' + page); await render();
+  if (x.form in FORM_PAGE) A[x.form]();
+}
+$('#botOpen').onclick = () => toggleBot($('#bot').hidden);
+$('#botClose').onclick = () => toggleBot(false);
+$('#botForm').onsubmit = async e => {
+  e.preventDefault(); const input = $('#botInput'), text = input.value.trim(), send = e.target.querySelector('button'); if (!text || send.disabled) return;
+  const history_ = chat, mine = [...chat.slice(-10), { role: 'user', content: text }];
+  input.value = ''; say('user', text); send.disabled = true; const wait = say('assistant', 'Thinking…');
+  try {
+    const d = await post('/api/agent', { messages: mine });
+    if (history_ !== chat) return;
+    wait.textContent = d.reply; chat = [...mine, { role: 'assistant', content: d.reply.slice(0, 2000) }];
+    for (const x of d.actions || []) await runAction(x);
+  } catch (err) { wait.textContent = err.message; } finally { send.disabled = false; }
+};
+
 /* ---------- shell ---------- */
 const NAV = [['dashboard', 'Home', '⌂'], ['transactions', 'Activity', '⇄'], ['budgets', 'Budgets', '◔'], ['subscriptions', 'Recurring', '↻'], ['goals', 'Goals', '★'], ['insights', 'Insights', '✦'], ['shop', 'Shop', '❖'], ['about', 'About', 'ⓘ']];
 const route = () => (location.hash.slice(1) in views ? location.hash.slice(1) : 'dashboard');
@@ -196,10 +221,10 @@ $('#authForm').onsubmit = async e => { e.preventDefault(); const f = e.target; $
     const t = d.access_token || d.token || d.jwt; if (!t) throw new Error('Login succeeded but no token field was found in the response: ' + Object.keys(d).join(', '));
     auth.set(t); f.reset(); if (location.hash === '#login' || location.hash === '#register' || location.hash === '#welcome') location.hash = '#' + (goal || 'dashboard'); goal = ''; showApp(true);
   } catch (err) { $('#authErr').textContent = err.message; } finally { $('#authBtn').disabled = false; } };
-$('#logout').onclick = () => { auth.clear(); location.hash = '#welcome'; showPublic(); };
+$('#logout').onclick = () => { resetBot(); auth.clear(); location.hash = '#welcome'; showPublic(); };
 $('#refresh').onclick = render;
 window.addEventListener('hashchange', () => { if (auth.get() && !['#welcome','#login','#register'].includes(location.hash)) showApp(true); else showPublic(); });
-window.addEventListener('ov:expired', () => { location.hash = '#login'; showPublic(); $('#authErr').textContent = 'Your session expired. Please sign in again.'; });
+window.addEventListener('ov:expired', () => { resetBot(); location.hash = '#login'; showPublic(); $('#authErr').textContent = 'Your session expired. Please sign in again.'; });
 function aboutHTML(inApp = false) { return `<section class="about-content"><div class="eyebrow">ABOUT OMNIVAULT</div><h2>Built to make money feel manageable.</h2><p>OmniVault brings budgets, spending activity, recurring subscriptions, financial insights, and shopping discovery into one connected experience.</p><div class="grid two"><div class="card"><h3>Our purpose</h3><p>Help people understand their financial habits and make more informed everyday decisions.</p></div><div class="card"><h3>How it works</h3><p>Financial information comes from your connected services and records. Forecasts and recommendations are estimates, not financial advice.</p></div></div><div class="card"><h3>Creator & credits</h3><p><strong>Created by Shadrach Morris.</strong></p><p>OmniVault is an independently developed personal finance application. Third-party trademarks and services belong to their respective owners.</p><p class="note">Development build · Plaid sandbox integration · Not a bank or a subscription cancellation provider.</p></div>${inApp ? '' : '<p><button type="button" class="btn primary" id="aboutStart">Explore OmniVault →</button></p>'}</section>`; }
 const GOALS = [['subscriptions', 'Review my subscriptions', 'See recurring charges and how to cancel'], ['transactions', 'Track my spending', 'Search and sort your activity'], ['budgets', 'Build a budget', 'Set monthly limits by category'], ['goals', 'Save for something', 'Follow your progress'], ['shop', 'Discover brands', 'Browse and save favorites']];
 let goal = '';
