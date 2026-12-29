@@ -487,3 +487,7 @@ app.include_router(omnivault_router)
 from app.intelligence_routes import router as intelligence_router
 
 app.include_router(intelligence_router)
+
+from app.agent_routes import router as agent_router
+
+app.include_router(agent_router)
